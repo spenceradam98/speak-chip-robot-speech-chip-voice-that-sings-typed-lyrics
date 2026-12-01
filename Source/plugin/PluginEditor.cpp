@@ -491,13 +491,6 @@ void SpeakChipContent::resized()
     scaleBox.setBounds (962, 14, 66, 26);
 
     // lyrics panel
-    lyrics.setBounds (22, 76, 300, 168);
-    display.setBounds (332, 76, 182, 110);
-    demoBox.setBounds (332, 192, 182, 24);
-    restartBtn.setBounds (332, 220, 58, 24);
-    backBtn.setBounds (394, 220, 52, 24);
-    lineBtn.setBounds (450, 220, 64, 24);
-    // the display wants to be wide: put it across the top right instead
     display.setBounds (536, 58, 492, 112);
     demoBox.setBounds (332, 76, 182, 26);
     restartBtn.setBounds (332, 108, 182, 26);
