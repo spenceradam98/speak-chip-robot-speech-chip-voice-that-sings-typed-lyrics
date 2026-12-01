@@ -293,8 +293,8 @@ SpeakChipContent::SpeakChipContent (SpeakChipProcessor& p)
         }
 
     addAndMakeVisible (keyboard);
-    keyboard.setAvailableRange (12, 96);
-    keyboard.setLowestVisibleKey (24);
+    keyboard.setAvailableRange (12, 108);
+    keyboard.setLowestVisibleKey (12);
     keyboard.setKeyWidth (16.0f);
     keyboard.setOctaveForMiddleC (4);
     keyboard.setWantsKeyboardFocus (false);
@@ -304,6 +304,7 @@ SpeakChipContent::SpeakChipContent (SpeakChipProcessor& p)
     for (int i = 0; i < 5; ++i) if (std::abs (scales[i] - proc.uiScale) < 0.01f) scaleBox.setSelectedId (i + 1, dontSendNotification);
     setTheme (proc.themeIndex);
     refreshPresetBox();
+    resized();
     startTimerHz (30);
 }
 
@@ -329,6 +330,8 @@ void SpeakChipContent::setTheme (int index)
     for (auto* b : palette) b->setColour (TextButton::textColourOffId, t.text);
     backdrop = {};
     sendLookAndFeelChange();
+    lyrics.applyColourToAllText (t.lcdText);
+    phonemes.applyColourToAllText (t.lcdText);
     repaint();
 }
 
@@ -422,11 +425,15 @@ void SpeakChipContent::paint (Graphics& g)
     g.drawImageAt (backdrop, 0, 0);
     const auto& t = lnf.theme();
 
-    // title
-    g.setColour (t.panel.withAlpha (1.0f));
+    // title: whichever theme colour stands out most from the background
+    const float bgB = t.bgTop.getPerceivedBrightness();
+    Colour titleColour = t.panel.withAlpha (1.0f);
+    for (auto c : { t.text, t.accent, Colours::white })
+        if (std::abs (c.getPerceivedBrightness() - bgB) > std::abs (titleColour.getPerceivedBrightness() - bgB) + 0.05f) titleColour = c;
+    g.setColour (titleColour);
     g.setFont (FontOptions (Font::getDefaultMonospacedFontName(), 28.0f, Font::bold));
     g.drawText ("SPEAK CHIP", 18, 8, 240, 36, Justification::centredLeft);
-    g.setColour (t.panel.withAlpha (0.75f));
+    g.setColour (titleColour.withAlpha (0.75f));
     g.setFont (FontOptions (12.0f, Font::bold));
     g.drawText ("ROBOT VOICE SYNTH", 210, 8, 180, 36, Justification::centredLeft);
 
@@ -465,7 +472,7 @@ void SpeakChipContent::layoutKnobs (Rectangle<int> area)
         {
             auto& c = *ctls[ci];
             auto cell = row.removeFromLeft (cw).reduced (2, 0);
-            if (c.toggle) { c.toggle->setBounds (cell.withSizeKeepingCentre (cell.getWidth() + (grp.first == "OUTPUT" ? 40 : 0), 24)); if (grp.first == "OUTPUT") row.removeFromLeft (cw / 2); continue; }
+            if (c.toggle) { c.toggle->setBounds (cell.withSizeKeepingCentre (cell.getWidth() + 40, 24).withX (cell.getX())); if (grp.first == "OUTPUT") row.removeFromLeft (cw / 2); continue; }
             c.label->setBounds (cell.removeFromTop (14));
             if (c.combo) c.combo->setBounds (cell.withSizeKeepingCentre (cell.getWidth() - 4, 24));
             else c.slider->setBounds (cell);
@@ -506,13 +513,13 @@ void SpeakChipContent::resized()
     setBtn.setBounds (398, 450, 56, 28);
     resetBtn.setBounds (458, 450, 58, 28);
     helpLabel.setBounds (332, 204, 186, 70);
-    const int pw = 494 / 20;
+    const int pw = 494 / 13;
     for (int i = 0; i < palette.size(); ++i)
-        palette[i]->setBounds (20 + (i % 20) * pw, 494 + (i / 20) * 26, pw - 2, 24);
+        palette[i]->setBounds (20 + (i % 13) * pw, 488 + (i / 13) * 20, pw - 2, 18);
 
     layoutKnobs ({ 536, 176, 492, 376 });
     keyboard.setBounds (12, 562, W - 24, H - 562 - 12);
-    keyboard.setKeyWidth ((float) (W - 24) / 49.0f);   // C1..C8 visible: 7 octaves of white keys
+    keyboard.setKeyWidth ((float) (W - 24) / 57.0f);   // C0..C8: 8 octaves of white keys plus the top C
 }
 
 // ---------------------------------------------------------------- editor
